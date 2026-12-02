@@ -1,0 +1,7 @@
+{
+  "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+  "components": [
+    {"type": "library", "name": "sample-lib", "version": "1.1", "purl": "pkg:pypi/sample-lib@1.1"},
+    {"type": "library", "name": "helper", "version": "1"}
+  ]
+}

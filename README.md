@@ -17,3 +17,21 @@ The checker requires the CycloneDX format marker and an explicit components arra
 The comparison covers inventory fields only. Metadata components, hashes, licenses, dependency edges, vulnerability records and signatures are outside its scope. Files are loaded into memory. Use a CycloneDX schema validator when full document validation is needed.
 
 Run the regression suite with `python3 -m unittest -v`.
+
+## Release review in Markdown
+
+```sh
+python3 tool.py examples/release-before.json examples/release-after.json --format markdown
+```
+
+The sample adds `helper`, removes `legacy`, and changes `sample-lib` from 1.0 to 1.1. The report groups two unmatched records as a version change when their type, group and name match, their versions are both present, and exactly one unmatched record exists on each side for that identity. When package URLs are present, they must match after removing the exact declared version. Qualifiers and subpaths are significant. Ambiguous matches stay in the added and removed sections.
+
+To generate inventories from two local release directories with Syft installed:
+
+```sh
+syft dir:./previous-release -o cyclonedx-json=before.cdx.json
+syft dir:./current-release -o cyclonedx-json=after.cdx.json
+python3 tool.py before.cdx.json after.cdx.json --format markdown > release-diff.md
+```
+
+Use the same Syft version and cataloger settings for both directories. A completed comparison with differences returns status 1, including when redirected to a file. [Syft output formats](https://oss.anchore.com/docs/guides/sbom/formats/)
