@@ -1,5 +1,23 @@
 # SBOM Inventory Diff
 
+Compare two CycloneDX release inventories. Status 1 reports a change for review.
+
+## Use in CI or automation
+
+From the repository root, run the bundled example:
+
+```sh
+python3 tool.py examples/before.json examples/after.json
+```
+
+Expected result:
+
+```text
+{"added": [{"type": "library", "group": "", "name": "demo", "version": "1.0", "purl": ""}], "removed": []}
+```
+
+## Usage details
+
 Compare component records from two CycloneDX JSON inventories during a release review. The tool reads local files using Python 3.8+ and its standard library.
 
 ## Try it
