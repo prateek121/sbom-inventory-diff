@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "case": "unchanged",
+      "review_required_by_fixture": false,
+      "inventory_alert": false,
+      "triageguard_status": "unchanged",
+      "triageguard_alert": false
+    },
+    {
+      "case": "timestamp-only",
+      "review_required_by_fixture": false,
+      "inventory_alert": false,
+      "triageguard_status": "unchanged",
+      "triageguard_alert": false
+    },
+    {
+      "case": "unrelated-component-added",
+      "review_required_by_fixture": false,
+      "inventory_alert": true,
+      "triageguard_status": "unchanged",
+      "triageguard_alert": false
+    },
+    {
+      "case": "assessed-version-and-artifact-changed",
+      "review_required_by_fixture": true,
+      "inventory_alert": true,
+      "triageguard_status": "review-required",
+      "triageguard_alert": true
+    },
+    {
+      "case": "same-version-artifact-changed",
+      "review_required_by_fixture": true,
+      "inventory_alert": false,
+      "triageguard_status": "review-required",
+      "triageguard_alert": true
+    },
+    {
+      "case": "declared-config-changed",
+      "review_required_by_fixture": true,
+      "inventory_alert": false,
+      "triageguard_status": "review-required",
+      "triageguard_alert": true
+    },
+    {
+      "case": "patch-record-removed",
+      "review_required_by_fixture": true,
+      "inventory_alert": false,
+      "triageguard_status": "review-required",
+      "triageguard_alert": true
+    },
+    {
+      "case": "artifact-unavailable",
+      "review_required_by_fixture": true,
+      "inventory_alert": false,
+      "triageguard_status": "unverifiable",
+      "triageguard_alert": true
+    },
+    {
+      "case": "undeclared-deployment-changed",
+      "review_required_by_fixture": true,
+      "inventory_alert": false,
+      "triageguard_status": "unchanged",
+      "triageguard_alert": false
+    }
+  ],
+  "metrics": {
+    "inventory": {
+      "missed_reviews": 5,
+      "unnecessary_reviews": 1
+    },
+    "triageguard": {
+      "missed_reviews": 1,
+      "unnecessary_reviews": 0
+    }
+  }
+}

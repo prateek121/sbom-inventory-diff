@@ -53,3 +53,15 @@ python3 tool.py before.cdx.json after.cdx.json --format markdown > release-diff.
 ```
 
 Use the same Syft version and cataloger settings for both directories. A completed comparison with differences returns status 1, including when redirected to a file. [Syft output formats](https://oss.anchore.com/docs/guides/sbom/formats/)
+
+## Previous vulnerability assessments
+
+An unchanged inventory does **not** show that a previous VEX assessment remains
+applicable. Configuration, artifact bytes, patch records and deployment context
+can change without affecting the compared fields. Do not use exit 0 to approve
+or automatically transfer vulnerability assessments between releases.
+
+The [2026-12-11 research note](research/2026-12-11-vex-review.md) compares this
+inventory-only proxy with an existing explicit-assumption checker using nine
+offline synthetic cases. It includes primary sources, limitations, runnable
+fixtures and a documented decision not to build a duplicate standalone tool.
