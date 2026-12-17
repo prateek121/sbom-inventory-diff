@@ -16,6 +16,45 @@ Expected result:
 {"added": [{"type": "library", "group": "", "name": "demo", "version": "1.0", "purl": ""}], "removed": []}
 ```
 
+## Install
+
+Run the following in a Python 3.9+ virtual environment on Linux or macOS.
+
+```bash
+python3 -m pip install "git+https://github.com/prateek121/sbom-inventory-diff.git@v1.0.0"
+sbom-inventory-diff --help
+```
+
+## GitHub Actions
+
+Save this as `.github/workflows/sbom-inventory-diff.yml`. Replace the example paths with files from your checkout.
+
+```yaml
+name: Compare two CycloneDX JSON inventories
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: prateek121/sbom-inventory-diff@v1.0.0
+        id: review
+        with:
+          before: "examples/before.json"
+          after: "examples/after.json"
+          fail_on_findings: "false"
+      - name: Read report
+        env:
+          REPORT: ${{ steps.review.outputs.report }}
+        run: python3 -m json.tool "$REPORT" > /dev/null
+```
+
+The action runs locally on the runner. Read `steps.review.outputs.report` in a later step in the same job for the JSON file path. Status `0` means clean and `1` means findings. Findings fail the step by default. Set `fail_on_findings: "false"` to continue and inspect `steps.review.outputs.status`. Invalid inputs still fail.
+
 ## Usage details
 
 Compare component records from two CycloneDX JSON inventories during a release review. The tool reads local files using Python 3.8+ and its standard library.

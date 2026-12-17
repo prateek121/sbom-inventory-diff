@@ -1,0 +1,47 @@
+name: sbom-inventory-diff
+description: Compare two CycloneDX JSON inventories
+inputs:
+  before:
+    description: "Previous CycloneDX JSON file"
+    required: true
+  after:
+    description: "Current CycloneDX JSON file"
+    required: true
+  fail_on_findings:
+    description: "Fail when the tool returns findings"
+    default: "true"
+outputs:
+  status:
+    description: "0 for clean or 1 for findings"
+    value: ${{ steps.check.outputs.status }}
+  report:
+    description: "Path to the JSON report on this runner"
+    value: ${{ steps.check.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        INPUT_BEFORE: ${{ inputs.before }}
+        INPUT_AFTER: ${{ inputs.after }}
+        FAIL_ON_FINDINGS: ${{ inputs.fail_on_findings }}
+      run: |
+        set -eu
+        case "$FAIL_ON_FINDINGS" in
+          true|false) ;;
+          *) echo 'fail_on_findings must be true or false' >&2; exit 2 ;;
+        esac
+        report=$(mktemp "$RUNNER_TEMP/sbom-inventory-diff.XXXXXXXX")
+        status=0
+        python3 -I "$GITHUB_ACTION_PATH/tool.py" -- "$INPUT_BEFORE" "$INPUT_AFTER" > "$report" || status=$?
+        if [[ "$status" -gt 1 || ! -s "$report" ]]; then
+          echo 'Check failed to produce a report' >&2
+          exit 2
+        fi
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        echo "Check status $status (0 clean, 1 findings)"
+        if [[ "$FAIL_ON_FINDINGS" == true ]]; then
+          exit "$status"
+        fi
