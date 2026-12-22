@@ -1,5 +1,7 @@
 # SBOM Inventory Diff
 
+[Install](#install) · [GitHub Actions](#github-actions) · [Local MCP](#local-mcp-server) · [Release files](https://github.com/prateek121/sbom-inventory-diff/releases/tag/v1.1.0)
+
 Review added, removed and upgraded packages between two CycloneDX or SPDX JSON snapshots. Compare saved GitHub dependency graph exports or Syft inventories offline.
 
 ## Quickstart
@@ -21,9 +23,25 @@ Expected result:
 Run the following in a Python 3.9+ virtual environment on Linux or macOS.
 
 ```bash
-python3 -m pip install "git+https://github.com/prateek121/sbom-inventory-diff.git@v1.0.0"
+python3 -m pip install "https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom_inventory_diff-1.1.0-py3-none-any.whl"
 sbom-inventory-diff --help
 ```
+
+## Local MCP server
+
+[Download the MCP bundle](https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom-inventory-diff.mcpb) for a client supporting MCPB 0.4 and the uv runtime. The first launch downloads dependencies. Alternatively, install the stdio command in a Python 3.10+ virtual environment.
+
+```bash
+python3 -m pip install "sbom-inventory-diff[mcp] @ https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom_inventory_diff-1.1.0-py3-none-any.whl"
+```
+
+Copy [the sample configuration](mcp.example.json) into your client. Set `command` to the absolute path of `sbom-inventory-diff-mcp` and replace the sample paths with trusted absolute paths. The example fixtures are in the repository. Ask the client to call `compare_sbom_inventories` with no arguments.
+
+> How many component records were added and removed in this release?
+
+Choose two snapshots from the same format family. The result reports counts only. A version change contributes one removal and one addition. Use the CLI locally for the component list.
+
+The server rereads the configured files locally on each call. It provides no shell, arbitrary path input or network listener. Your client may send tool results to its model. Keep the files in a trusted directory. Treat tool errors as incomplete reviews. Run `python smoke_mcp.py` from the checkout with the installed environment active to test discovery, a real call and an invalid input.
 
 ## GitHub Actions
 
@@ -41,7 +59,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: prateek121/sbom-inventory-diff@v1.0.0
+      - uses: prateek121/sbom-inventory-diff@v1.1.0
         id: review
         with:
           before: "examples/before.json"
@@ -119,3 +137,7 @@ The [2026-12-11 research note](research/2026-12-11-vex-review.md) compares this
 inventory-only proxy with an existing explicit-assumption checker using nine
 offline synthetic cases. It includes primary sources, limitations, runnable
 fixtures and a documented decision not to build a duplicate standalone tool.
+
+## Share a workflow
+
+[Report a use case or integration problem](https://github.com/prateek121/sbom-inventory-diff/issues/new?template=workflow.yml). Include only public links or synthetic examples. No usage telemetry is collected by this tool.

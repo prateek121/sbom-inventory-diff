@@ -1,15 +1,27 @@
 [build-system]
-requires = ["hatchling>=1.24"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "sbom-inventory-diff"
-version = "1.0.0"
-description = "Compare two CycloneDX JSON inventories"
+version = "1.1.0"
+description = "Compare CycloneDX or SPDX release inventories, including GitHub SBOM exports"
+readme = "README.md"
+keywords = ["mcp", "security", "sbom", "cyclonedx", "spdx"]
 requires-python = ">=3.9"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.urls]
+Homepage = "https://github.com/prateek121/sbom-inventory-diff"
+Issues = "https://github.com/prateek121/sbom-inventory-diff/issues"
+Releases = "https://github.com/prateek121/sbom-inventory-diff/releases"
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.30,<2"]
 
 [project.scripts]
+sbom-inventory-diff-mcp = "sbom_inventory_diff.mcp_server:main"
 sbom-inventory-diff = "sbom_inventory_diff.tool:main"
 
 [tool.hatch.build.targets.wheel]
@@ -17,3 +29,7 @@ bypass-selection = true
 
 [tool.hatch.build.targets.wheel.force-include]
 "tool.py" = "sbom_inventory_diff/tool.py"
+"mcp_server.py" = "sbom_inventory_diff/mcp_server.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["/*.py", "/LICENSE", "/README.md", "/pyproject.toml", "/action.yml", "/AGENTS.md", "/mcp.example.json", "/bundle", "/examples", "/research"]

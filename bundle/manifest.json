@@ -1,0 +1,41 @@
+{
+  "manifest_version": "0.4",
+  "name": "sbom-inventory-diff",
+  "version": "1.1.0",
+  "display_name": "SBOM Inventory Diff",
+  "description": "Count added and removed components in local CycloneDX or SPDX inventories.",
+  "author": {
+    "name": "prateek121"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/prateek121/sbom-inventory-diff",
+  "server": {
+    "type": "uv",
+    "entry_point": "start.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "start.py",
+        "${user_config.before}",
+        "${user_config.after}"
+      ]
+    }
+  },
+  "user_config": {
+    "before": {
+      "type": "file",
+      "title": "Previous SBOM JSON",
+      "description": "Previous SBOM JSON",
+      "required": true
+    },
+    "after": {
+      "type": "file",
+      "title": "New SBOM JSON",
+      "description": "New SBOM JSON",
+      "required": true
+    }
+  }
+}
