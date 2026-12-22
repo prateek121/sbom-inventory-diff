@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sbom-inventory-diff": {
+      "command": "sbom-inventory-diff-mcp",
+      "args": [
+        "/absolute/path/to/sbom-inventory-diff/examples/before.json",
+        "/absolute/path/to/sbom-inventory-diff/examples/after.json"
+      ]
+    }
+  }
+}

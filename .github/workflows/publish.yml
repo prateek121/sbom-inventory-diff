@@ -1,0 +1,45 @@
+name: Publish release assets
+on:
+  workflow_dispatch:
+    inputs:
+      destination:
+        description: Publish the selected release tag to this registry
+        type: choice
+        required: true
+        options: [pypi, mcp]
+permissions: {}
+jobs:
+  pypi:
+    if: inputs.destination == 'pypi' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && github.repository == 'prateek121/sbom-inventory-diff'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Retrieve the published distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D dist -p '*.whl' -p '*.tar.gz'
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+  mcp:
+    if: inputs.destination == 'mcp' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && github.repository == 'prateek121/sbom-inventory-diff'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Retrieve the published manifest and verify its bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p server.json -p sbom-inventory-diff.mcpb
+          jq -e --arg version "${GITHUB_REF_NAME#v}" '.version == $version and .name == "io.github.prateek121/sbom-inventory-diff"' server.json
+          test "$(jq -r '.packages[0].fileSha256' server.json)" = "$(sha256sum sbom-inventory-diff.mcpb | cut -d' ' -f1)"
+      - name: Publish to the MCP Registry with GitHub OIDC
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz -o publisher.tgz
+          echo '19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  publisher.tgz' | sha256sum -c -
+          tar -xzf publisher.tgz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

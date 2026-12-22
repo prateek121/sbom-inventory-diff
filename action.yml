@@ -1,11 +1,14 @@
-name: sbom-inventory-diff
-description: Compare two CycloneDX JSON inventories
+name: SBOM Inventory Diff
+description: Compare CycloneDX or SPDX release inventories, including GitHub SBOM exports
+branding:
+  icon: layers
+  color: blue
 inputs:
   before:
-    description: "Previous CycloneDX JSON file"
+    description: "Previous CycloneDX or SPDX JSON file"
     required: true
   after:
-    description: "Current CycloneDX JSON file"
+    description: "Current CycloneDX or SPDX JSON file"
     required: true
   fail_on_findings:
     description: "Fail when the tool returns findings"

@@ -1,0 +1,28 @@
+name: Workflow feedback
+description: Share a working integration or a step that needs improvement
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Remove account data, inventory contents, secrets and private links.
+  - type: dropdown
+    id: entry
+    attributes:
+      label: How did you run the tool?
+      options:
+        - CLI
+        - GitHub Action
+        - MCP client
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What were you checking and what happened?
+      description: Include the version and a small synthetic example if helpful.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Optional public link to your workflow, run or configuration

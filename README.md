@@ -1,10 +1,12 @@
 # SBOM Inventory Diff
 
-Compare two CycloneDX release inventories. Status 1 reports a change for review.
+[Install](#install) · [GitHub Actions](#github-actions) · [Local MCP](#local-mcp-server) · [Release files](https://github.com/prateek121/sbom-inventory-diff/releases/tag/v1.1.0)
 
-## Use in CI or automation
+Review added, removed and upgraded packages between two CycloneDX or SPDX JSON snapshots. Compare saved GitHub dependency graph exports or Syft inventories offline.
 
-From the repository root, run the bundled example:
+## Quickstart
+
+From the repository root, run the bundled example. Exit 1 indicates a change.
 
 ```sh
 python3 tool.py examples/before.json examples/after.json
@@ -21,16 +23,32 @@ Expected result:
 Run the following in a Python 3.9+ virtual environment on Linux or macOS.
 
 ```bash
-python3 -m pip install "git+https://github.com/prateek121/sbom-inventory-diff.git@v1.0.0"
+python3 -m pip install "https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom_inventory_diff-1.1.0-py3-none-any.whl"
 sbom-inventory-diff --help
 ```
+
+## Local MCP server
+
+[Download the MCP bundle](https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom-inventory-diff.mcpb) for a client supporting MCPB 0.4 and the uv runtime. The first launch downloads dependencies. Alternatively, install the stdio command in a Python 3.10+ virtual environment.
+
+```bash
+python3 -m pip install "sbom-inventory-diff[mcp] @ https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom_inventory_diff-1.1.0-py3-none-any.whl"
+```
+
+Copy [the sample configuration](mcp.example.json) into your client. Set `command` to the absolute path of `sbom-inventory-diff-mcp` and replace the sample paths with trusted absolute paths. The example fixtures are in the repository. Ask the client to call `compare_sbom_inventories` with no arguments.
+
+> How many component records were added and removed in this release?
+
+Choose two snapshots from the same format family. The result reports counts only. A version change contributes one removal and one addition. Use the CLI locally for the component list.
+
+The server rereads the configured files locally on each call. It provides no shell, arbitrary path input or network listener. Your client may send tool results to its model. Keep the files in a trusted directory. Treat tool errors as incomplete reviews. Run `python smoke_mcp.py` from the checkout with the installed environment active to test discovery, a real call and an invalid input.
 
 ## GitHub Actions
 
 Save this as `.github/workflows/sbom-inventory-diff.yml`. Replace the example paths with files from your checkout.
 
 ```yaml
-name: Compare two CycloneDX JSON inventories
+name: Compare two SBOM inventories
 on: workflow_dispatch
 permissions:
   contents: read
@@ -41,7 +59,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: prateek121/sbom-inventory-diff@v1.0.0
+      - uses: prateek121/sbom-inventory-diff@v1.1.0
         id: review
         with:
           before: "examples/before.json"
@@ -55,25 +73,40 @@ jobs:
 
 The action runs locally on the runner. Read `steps.review.outputs.report` in a later step in the same job for the JSON file path. Status `0` means clean and `1` means findings. Findings fail the step by default. Set `fail_on_findings: "false"` to continue and inspect `steps.review.outputs.status`. Invalid inputs still fail.
 
-## Usage details
+## GitHub dependency graph exports
 
-Compare component records from two CycloneDX JSON inventories during a release review. The tool reads local files using Python 3.8+ and its standard library.
-
-## Try it
+Save the [GitHub SBOM response](https://docs.github.com/en/rest/dependency-graph/sboms) at each review point. The following offline example compares two saved, synthetic responses.
 
 ```sh
-python3 tool.py examples/before.json examples/after.json
+python3 tool.py examples/github-before.json examples/github-after.json --format markdown
 ```
 
-The JSON report contains one added component named `demo` and an empty removed list. Exit codes are 0 for matching inventories, 1 for differences and 2 for malformed or unreadable input.
+Both snapshots list `sample-lib` version `1.0.0`. The package URL changed from PyPI to npm, so the report shows a removal and an addition. To use your own exports, pass the same two paths to the CLI or the action’s `before` and `after` inputs.
+
+Exit codes are 0 for matching inventories, 1 for differences and 2 for malformed, unsupported or unreadable inputs.
+
+## Reproduce the comparison
+
+Run `python3 research/benchmark_spdx.py` to compare six synthetic release pairs. The review target is a change in package identity. The script prints each decision and the totals.
+
+| Method | False alarms | Missed changes |
+| --- | ---: | ---: |
+| Whole JSON document equality | 2 | 0 |
+| Set of package names and versions | 0 | 1 |
+| SBOM Inventory Diff | 0 | 0 |
+
+The fixtures cover identical snapshots, regeneration timestamps, reordered packages, a removal, an upgrade and a change of package ecosystem. These results describe those six cases only.
 
 ## Comparison rules
 
-The checker requires the CycloneDX format marker and an explicit components array. It recursively includes nested components. Identity uses the exact tuple of type, group, name, version and package URL. Type and name are required. Missing optional fields become empty strings. A version change appears as one removal and one addition. Duplicate tuples collapse into a single record. Ordering is deterministic.
+Compare like formats. Mixed CycloneDX and SPDX inputs fail with status 2.
 
-The comparison covers inventory fields only. Metadata components, hashes, licenses, dependency edges, vulnerability records and signatures are outside its scope. Files are loaded into memory. Use a CycloneDX schema validator when full document validation is needed.
+- **CycloneDX** requires `bomFormat: CycloneDX` and a `components` array. Nested components are included. Identity uses type, group, name, version and package URL. Type and name are required.
+- **SPDX 2.2 and 2.3** require an explicit `packages` array, either raw or inside GitHub’s `sbom` object. Every package counts, including the root if present. The report uses type `package`, an empty group, required `name`, optional `versionInfo` and the PURL from `externalRefs`. Multiple distinct PURLs on one package are ambiguous and return status 2.
 
-Run the regression suite with `python3 -m unittest -v`.
+Missing optional fields become empty strings. Identical records collapse. JSON reports version changes as a removal and an addition. Files are loaded into memory. The comparison excludes metadata components, hashes, licenses, dependency edges, vulnerability records and signatures. Validate full documents separately.
+
+Run the regression suite with `python3 -m unittest discover -v`.
 
 ## Release review in Markdown
 
@@ -104,3 +137,7 @@ The [2026-12-11 research note](research/2026-12-11-vex-review.md) compares this
 inventory-only proxy with an existing explicit-assumption checker using nine
 offline synthetic cases. It includes primary sources, limitations, runnable
 fixtures and a documented decision not to build a duplicate standalone tool.
+
+## Share a workflow
+
+[Report a use case or integration problem](https://github.com/prateek121/sbom-inventory-diff/issues/new?template=workflow.yml). Include only public links or synthetic examples. No usage telemetry is collected by this tool.
