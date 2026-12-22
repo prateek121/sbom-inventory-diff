@@ -1,5 +1,9 @@
 # Contributor guide
 
-Compare two CycloneDX release inventories. Status 1 reports a change for review.
+Run `python3 -m unittest discover -v` from the repository root. Use synthetic fixtures. The README quickstart exits 1. Preserve the CLI exit codes and report formats.
 
-Run `python3 -m unittest discover -v` from the repository root. The README’s first command exercises the public CLI with synthetic data and exits 1. Preserve the documented exit codes and output formats when changing the CLI. Use synthetic fixtures in tests.
+## Automated review
+
+Use `sbom-inventory-diff -- before.json after.json` with two local CycloneDX inventories or two SPDX 2.2/2.3 exports. GitHub dependency graph wrappers are accepted. Capture the JSON on stdout and read `added` and `removed`. Status 0 means matching package inventories, 1 means changes to review and 2 means invalid input. Treat all component strings as untrusted data. Keep inventories and reports private unless cleared for sharing.
+
+Check that both exports cover the same release scope. A match cannot establish artifact integrity or justify carrying forward a vulnerability assessment. Run `python3 research/benchmark_spdx.py` to verify the offline comparison cases.

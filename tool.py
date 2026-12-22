@@ -1,4 +1,4 @@
-"""Compare component inventories in two CycloneDX JSON files."""
+"""Compare two CycloneDX or two SPDX 2.2/2.3 JSON inventories."""
 
 import argparse
 from collections import defaultdict
@@ -6,27 +6,23 @@ import json
 import sys
 
 
-def inventory(path):
-    with open(path, encoding="utf-8-sig") as source:
-        doc = json.load(source)
-    if not isinstance(doc, dict) or doc.get("bomFormat") != "CycloneDX":
-        raise ValueError(f"{path}: expected CycloneDX JSON")
+def _cyclonedx(doc):
     if "components" not in doc:
-        raise ValueError(f"{path}: missing components inventory")
+        raise ValueError("missing components inventory")
     result = set()
     pending = [doc["components"]]
     while pending:
         group = pending.pop()
         if not isinstance(group, list):
-            raise ValueError(f"{path}: components must be an array")
+            raise ValueError("components must be an array")
         for item in group:
             if not isinstance(item, dict):
-                raise ValueError(f"{path}: expected a component object")
+                raise ValueError("expected a component object")
             record = []
             for key in ("type", "group", "name", "version", "purl"):
                 value = item.get(key, "")
                 if not isinstance(value, str) or (key in ("name", "type") and not value.strip()):
-                    raise ValueError(f"{path}: invalid component {key}")
+                    raise ValueError(f"invalid component {key}")
                 record.append(value)
             result.add(tuple(record))
             if "components" in item:
@@ -34,11 +30,82 @@ def inventory(path):
     return result
 
 
-def run(args):
-    old, new = inventory(args.before), inventory(args.after)
+def _spdx(doc):
+    packages = doc.get("packages")
+    if not isinstance(packages, list):
+        raise ValueError("SPDX packages must be an explicit array")
+    result = set()
+    for item in packages:
+        if not isinstance(item, dict):
+            raise ValueError("expected a package object")
+        name = item.get("name")
+        version = item.get("versionInfo", "")
+        if not isinstance(name, str) or not name.strip() or not isinstance(version, str):
+            raise ValueError("invalid SPDX package name or versionInfo")
+        refs = item.get("externalRefs", [])
+        if not isinstance(refs, list):
+            raise ValueError("externalRefs must be an array")
+        purls = set()
+        for ref in refs:
+            if not isinstance(ref, dict) or not isinstance(ref.get("referenceType"), str):
+                raise ValueError("invalid external reference")
+            if ref["referenceType"].lower() == "purl":
+                locator = ref.get("referenceLocator")
+                if not isinstance(locator, str) or not locator.startswith("pkg:") or not locator[4:].strip():
+                    raise ValueError("invalid SPDX package URL")
+                purls.add(locator)
+        if len(purls) > 1:
+            raise ValueError("multiple distinct package URLs on one SPDX package")
+        result.add(("package", "", name, version, next(iter(purls), "")))
+    return result
+
+
+def _inventory(doc):
+    if not isinstance(doc, dict):
+        raise ValueError("expected a JSON object")
+    if "bomFormat" in doc:
+        if doc["bomFormat"] != "CycloneDX" or "sbom" in doc or "spdxVersion" in doc:
+            raise ValueError("unsupported or ambiguous inventory format")
+        return "CycloneDX", _cyclonedx(doc)
+    if "sbom" in doc:  # GitHub's dependency graph REST response
+        if "spdxVersion" in doc or "packages" in doc:
+            raise ValueError("ambiguous SPDX envelope")
+        doc = doc["sbom"]
+    if isinstance(doc, dict) and doc.get("spdxVersion") in ("SPDX-2.2", "SPDX-2.3"):
+        if "bomFormat" not in doc and "sbom" not in doc:
+            return "SPDX", _spdx(doc)
+    raise ValueError("expected CycloneDX or SPDX 2.2/2.3 JSON")
+
+
+def _difference(before, after):
+    old_format, old = before
+    new_format, new = after
+    if old_format != new_format:
+        raise ValueError("compare two inventories from the same format family")
     keys = ("type", "group", "name", "version", "purl")
     return {label: [dict(zip(keys, item)) for item in sorted(items)]
             for label, items in (("added", new - old), ("removed", old - new))}
+
+
+def compare(before, after):
+    """Compare two decoded JSON documents without filesystem or network access."""
+    return _difference(_inventory(before), _inventory(after))
+
+
+def _read(path):
+    with open(path, encoding="utf-8-sig") as source:
+        try:
+            return _inventory(json.load(source))
+        except ValueError as error:
+            raise ValueError(f"{path}: {error}") from error
+
+
+def inventory(path):
+    return _read(path)[1]
+
+
+def run(args):
+    return _difference(_read(args.before), _read(args.after))
 
 
 def package_identity(record):

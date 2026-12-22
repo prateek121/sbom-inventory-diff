@@ -1,10 +1,10 @@
 # SBOM Inventory Diff
 
-Compare two CycloneDX release inventories. Status 1 reports a change for review.
+Review added, removed and upgraded packages between two CycloneDX or SPDX JSON snapshots. Compare saved GitHub dependency graph exports or Syft inventories offline.
 
-## Use in CI or automation
+## Quickstart
 
-From the repository root, run the bundled example:
+From the repository root, run the bundled example. Exit 1 indicates a change.
 
 ```sh
 python3 tool.py examples/before.json examples/after.json
@@ -30,7 +30,7 @@ sbom-inventory-diff --help
 Save this as `.github/workflows/sbom-inventory-diff.yml`. Replace the example paths with files from your checkout.
 
 ```yaml
-name: Compare two CycloneDX JSON inventories
+name: Compare two SBOM inventories
 on: workflow_dispatch
 permissions:
   contents: read
@@ -55,25 +55,40 @@ jobs:
 
 The action runs locally on the runner. Read `steps.review.outputs.report` in a later step in the same job for the JSON file path. Status `0` means clean and `1` means findings. Findings fail the step by default. Set `fail_on_findings: "false"` to continue and inspect `steps.review.outputs.status`. Invalid inputs still fail.
 
-## Usage details
+## GitHub dependency graph exports
 
-Compare component records from two CycloneDX JSON inventories during a release review. The tool reads local files using Python 3.8+ and its standard library.
-
-## Try it
+Save the [GitHub SBOM response](https://docs.github.com/en/rest/dependency-graph/sboms) at each review point. The following offline example compares two saved, synthetic responses.
 
 ```sh
-python3 tool.py examples/before.json examples/after.json
+python3 tool.py examples/github-before.json examples/github-after.json --format markdown
 ```
 
-The JSON report contains one added component named `demo` and an empty removed list. Exit codes are 0 for matching inventories, 1 for differences and 2 for malformed or unreadable input.
+Both snapshots list `sample-lib` version `1.0.0`. The package URL changed from PyPI to npm, so the report shows a removal and an addition. To use your own exports, pass the same two paths to the CLI or the action’s `before` and `after` inputs.
+
+Exit codes are 0 for matching inventories, 1 for differences and 2 for malformed, unsupported or unreadable inputs.
+
+## Reproduce the comparison
+
+Run `python3 research/benchmark_spdx.py` to compare six synthetic release pairs. The review target is a change in package identity. The script prints each decision and the totals.
+
+| Method | False alarms | Missed changes |
+| --- | ---: | ---: |
+| Whole JSON document equality | 2 | 0 |
+| Set of package names and versions | 0 | 1 |
+| SBOM Inventory Diff | 0 | 0 |
+
+The fixtures cover identical snapshots, regeneration timestamps, reordered packages, a removal, an upgrade and a change of package ecosystem. These results describe those six cases only.
 
 ## Comparison rules
 
-The checker requires the CycloneDX format marker and an explicit components array. It recursively includes nested components. Identity uses the exact tuple of type, group, name, version and package URL. Type and name are required. Missing optional fields become empty strings. A version change appears as one removal and one addition. Duplicate tuples collapse into a single record. Ordering is deterministic.
+Compare like formats. Mixed CycloneDX and SPDX inputs fail with status 2.
 
-The comparison covers inventory fields only. Metadata components, hashes, licenses, dependency edges, vulnerability records and signatures are outside its scope. Files are loaded into memory. Use a CycloneDX schema validator when full document validation is needed.
+- **CycloneDX** requires `bomFormat: CycloneDX` and a `components` array. Nested components are included. Identity uses type, group, name, version and package URL. Type and name are required.
+- **SPDX 2.2 and 2.3** require an explicit `packages` array, either raw or inside GitHub’s `sbom` object. Every package counts, including the root if present. The report uses type `package`, an empty group, required `name`, optional `versionInfo` and the PURL from `externalRefs`. Multiple distinct PURLs on one package are ambiguous and return status 2.
 
-Run the regression suite with `python3 -m unittest -v`.
+Missing optional fields become empty strings. Identical records collapse. JSON reports version changes as a removal and an addition. Files are loaded into memory. The comparison excludes metadata components, hashes, licenses, dependency edges, vulnerability records and signatures. Validate full documents separately.
+
+Run the regression suite with `python3 -m unittest discover -v`.
 
 ## Release review in Markdown
 
