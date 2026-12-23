@@ -4,9 +4,18 @@
 
 Review added, removed and upgraded packages between two CycloneDX or SPDX JSON snapshots. Compare saved GitHub dependency graph exports or Syft inventories offline.
 
+## Install
+
+Install from [PyPI](https://pypi.org/project/sbom-inventory-diff/) in a Python 3.9+ virtual environment on Linux or macOS.
+
+```bash
+python3 -m pip install sbom-inventory-diff
+sbom-inventory-diff --help
+```
+
 ## Quickstart
 
-From the repository root, run the bundled example. Exit 1 indicates a change.
+From the repository root, run the bundled example. If you installed the package, you can replace `python3 tool.py` with `sbom-inventory-diff` in the examples. Exit 1 indicates a change.
 
 ```sh
 python3 tool.py examples/before.json examples/after.json
@@ -18,21 +27,12 @@ Expected result:
 {"added": [{"type": "library", "group": "", "name": "demo", "version": "1.0", "purl": ""}], "removed": []}
 ```
 
-## Install
-
-Run the following in a Python 3.9+ virtual environment on Linux or macOS.
-
-```bash
-python3 -m pip install "https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom_inventory_diff-1.1.0-py3-none-any.whl"
-sbom-inventory-diff --help
-```
-
 ## Local MCP server
 
 [Download the MCP bundle](https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom-inventory-diff.mcpb) for a client supporting MCPB 0.4 and the uv runtime. The first launch downloads dependencies. Alternatively, install the stdio command in a Python 3.10+ virtual environment.
 
 ```bash
-python3 -m pip install "sbom-inventory-diff[mcp] @ https://github.com/prateek121/sbom-inventory-diff/releases/download/v1.1.0/sbom_inventory_diff-1.1.0-py3-none-any.whl"
+python3 -m pip install 'sbom-inventory-diff[mcp]'
 ```
 
 Copy [the sample configuration](mcp.example.json) into your client. Set `command` to the absolute path of `sbom-inventory-diff-mcp` and replace the sample paths with trusted absolute paths. The example fixtures are in the repository. Ask the client to call `compare_sbom_inventories` with no arguments.
