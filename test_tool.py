@@ -69,6 +69,32 @@ class CommandTests(unittest.TestCase):
                               [dict(item, version="2", purl="pkg:pypi/alpha@2")])
         self.assertIn("## Changed (0)", report)
 
+    def test_encoded_version_changes(self):
+        old = {"type": "library", "name": "alpha", "version": "1+build",
+               "purl": "pkg:generic/alpha@1%2Bbuild?channel=stable#lib"}
+        for version, encoded in (("2+build", "2%2Bbuild"), ("beta@2", "beta%402"),
+                                 ("2%2B", "2%252B"), ("2β", "2%CE%B2")):
+            with self.subTest(version=version):
+                new = dict(old, version=version, purl=f"pkg:generic/alpha@{encoded}?channel=stable#lib")
+                self.assertIn("## Changed (1)", self.release([old], [new]))
+
+    def test_do_not_group_mismatched_or_ambiguous_version_urls(self):
+        old = {"type": "library", "name": "alpha", "version": "1",
+               "purl": "pkg:generic/alpha@1?channel=stable#lib"}
+        for version, encoded, suffix in (
+            ("2+build", "2%252Bbuild", "?channel=stable#lib"),
+            ("2 build", "2+build", "?channel=stable#lib"),
+            ("2%XZ", "2%XZ", "?channel=stable#lib"),
+            ("2\ufffd", "2%FF", "?channel=stable#lib"),
+            ("2+build", "2%2Bbuild", "?channel=dev#lib"),
+            ("2+build", "2%2Bbuild", "?channel=stable#bin"),
+        ):
+            with self.subTest(encoded=encoded, suffix=suffix):
+                new = dict(old, version=version, purl=f"pkg:generic/alpha@{encoded}{suffix}")
+                report = self.release([old], [new])
+                for heading in ("Added (1)", "Removed (1)", "Changed (0)"):
+                    self.assertIn("## " + heading, report)
+
     def test_hostile_component_stays_on_literal_line(self):
         item = {"type": "library", "name": "bad|\n## Forged\n``` <b>@user</b>\u202e"}
         report = self.release([], [item])

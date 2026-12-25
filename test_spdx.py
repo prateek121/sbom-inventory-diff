@@ -43,6 +43,18 @@ class SpdxTests(unittest.TestCase):
             {"type": "package", "group": "", "name": "sample", "version": "", "purl": ""}
         ])
 
+    def test_debian_update_groups_versions_but_preserves_original_urls(self):
+        old = "pkg:deb/debian/sample@1.0%2Bdeb12u1?arch=amd64"
+        new = "pkg:deb/debian/sample@1.0%2bdeb12u2?arch=amd64"
+        before = spdx(package("1.0+deb12u1", old))
+        after = spdx(package("1.0+deb12u2", new))
+        diff = compare(before, after)
+        report = markdown(diff)
+        for heading in ("Added (0)", "Removed (0)", "Changed (1)"):
+            self.assertIn("## " + heading, report)
+        self.assertEqual([item["purl"] for item in diff["removed"]], [old])
+        self.assertEqual([item["purl"] for item in diff["added"]], [new])
+
     def test_bad_inputs(self):
         for bad in [{"spdxVersion": "SPDX-2.3"}, {"spdxVersion": "SPDX-3.0", "packages": []},
                     {"sbom": None}, dict(spdx(), sbom=spdx()), spdx(None), spdx({}),

@@ -3,7 +3,9 @@
 import argparse
 from collections import defaultdict
 import json
+import re
 import sys
+from urllib.parse import unquote
 
 
 def _cyclonedx(doc):
@@ -115,7 +117,15 @@ def package_identity(record):
         base, fragment_mark, fragment = purl.partition("#")
         base, query_mark, query = base.partition("?")
         base, separator, version = base.rpartition("@")
-        if not base.startswith("pkg:") or not separator or version != record["version"]:
+        if not base.startswith("pkg:") or not separator or re.search(r"%(?![0-9A-Fa-f]{2})", version):
+            return None
+        # Decode the isolated version once. A literal plus stays a plus, and
+        # encoded delimiters cannot alter the namespace, qualifiers or subpath.
+        try:
+            declared = unquote(version, encoding="utf-8", errors="strict")
+        except UnicodeDecodeError:
+            return None
+        if declared != record["version"]:
             return None
         purl = base + query_mark + query + fragment_mark + fragment
     return record["type"], record["group"], record["name"], purl

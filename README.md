@@ -114,7 +114,9 @@ Run the regression suite with `python3 -m unittest discover -v`.
 python3 tool.py examples/release-before.json examples/release-after.json --format markdown
 ```
 
-The sample adds `helper`, removes `legacy`, and changes `sample-lib` from 1.0 to 1.1. The report groups two unmatched records as a version change when their type, group and name match, their versions are both present, and exactly one unmatched record exists on each side for that identity. When package URLs are present, they must match after removing the exact declared version. Qualifiers and subpaths are significant. Ambiguous matches stay in the added and removed sections.
+The sample adds `helper`, removes `legacy`, and changes `sample-lib` from 1.0 to 1.1. The report groups two unmatched records as a version change when their type, group and name match, their versions are both present, and exactly one unmatched record exists on each side for that identity. When package URLs are present, they must match after the version is removed. Qualifiers and subpaths are significant. Ambiguous matches stay in the added and removed sections.
+
+On the main branch, Markdown grouping decodes the [package URL version](https://ecma-international.org/publications-and-standards/standards/ecma-427/) once before comparing it with the declared version. For example, `1.0%2Bdeb12u1` matches `1.0+deb12u1`. Malformed escapes and mismatches stay separate. JSON retains the original URLs and always reports a version change as one removal and one addition.
 
 To generate inventories from two local release directories with Syft installed:
 
