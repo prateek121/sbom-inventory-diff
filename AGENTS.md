@@ -8,4 +8,10 @@ Use `sbom-inventory-diff -- before.json after.json` with two local CycloneDX inv
 
 Check that both exports cover the same release scope. A match cannot establish artifact integrity or justify carrying forward a vulnerability assessment. Run `python3 research/benchmark_spdx.py` to verify the offline comparison cases.
 
-For local MCP use `sbom-inventory-diff-mcp` with the operator configuration in `mcp.example.json`. Call `compare_sbom_inventories` with no arguments. Report `review_required` and the returned counts. Treat missing or invalid inputs as errors. Never substitute a different input to obtain a pass.
+## Local MCP
+
+Use the absolute path to `sbom-inventory-diff-mcp` and the operator's arguments from `mcp.example.json`. Supply absolute input paths as separate arguments. Call `compare_sbom_inventories` with no arguments. Never substitute a different input to obtain a pass.
+
+If the operator uses `uvx`, supply `--from`, `sbom-inventory-diff[mcp]==1.1.0` and `sbom-inventory-diff-mcp` as three arguments before the configured inputs. The first run may download dependencies. For offline use, prefer the installed executable.
+
+Check the tool result even when the server exits 0. If startup fails, the result is missing, `isError` is true, or `structuredContent.review_required` is absent or non-boolean, report an incomplete review. Otherwise report `review_required`. Report added and removed counts separately. A version change can leave the total unchanged.
