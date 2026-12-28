@@ -15,7 +15,18 @@ sbom-inventory-diff --help
 
 ## Quickstart
 
-From the repository root, run the bundled example. If you installed the package, you can replace `python3 tool.py` with `sbom-inventory-diff` in the examples. Exit 1 indicates a change.
+After installation, compare two synthetic CycloneDX inventories offline in Bash or Zsh. The shell supplies both inputs without a checkout.
+
+```bash
+sbom-inventory-diff \
+  <(printf '%s\n' '{"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":[]}') \
+  <(printf '%s\n' '{"bomFormat":"CycloneDX","specVersion":"1.5","version":1,
+    "components":[{"type":"library","name":"demo","version":"1.0"}]}')
+```
+
+Expect one added library, `demo` version `1.0`, and exit 1. Change the second `components` array to `[]` and rerun for an empty diff and exit 0.
+
+From the repository root, run the same comparison with the bundled files. You can replace `python3 tool.py` with `sbom-inventory-diff` in the examples after installation.
 
 ```sh
 python3 tool.py examples/before.json examples/after.json
