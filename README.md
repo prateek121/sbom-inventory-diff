@@ -56,7 +56,7 @@ The server rereads the configured files locally on each call. It provides no she
 
 ## GitHub Actions
 
-Save this as `.github/workflows/sbom-inventory-diff.yml`. Replace the example paths with files from your checkout.
+Save this as `.github/workflows/sbom-inventory-diff.yml`. Replace the example paths with files from your checkout. This advisory workflow writes the decision to the job summary and keeps component names on the runner.
 
 ```yaml
 name: Compare two SBOM inventories
@@ -67,19 +67,26 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: prateek121/sbom-inventory-diff@v1.1.0
+      - uses: prateek121/sbom-inventory-diff@b31eafe0f09f83822285ee5219e44bb065104c19 # v1.1.0
         id: review
         with:
           before: "examples/before.json"
           after: "examples/after.json"
           fail_on_findings: "false"
-      - name: Read report
+      - name: Summarize the inventory comparison
         env:
           REPORT: ${{ steps.review.outputs.report }}
-        run: python3 -m json.tool "$REPORT" > /dev/null
+          STATUS: ${{ steps.review.outputs.status }}
+        run: |
+          python3 -m json.tool "$REPORT" > /dev/null
+          case "$STATUS" in
+            0) echo 'Package inventories match.' ;;
+            1) echo 'Package inventory changed. Review required.' ;;
+            *) exit 2 ;;
+          esac >> "$GITHUB_STEP_SUMMARY"
 ```
 
 The action runs locally on the runner. Read `steps.review.outputs.report` in a later step in the same job for the JSON file path. Status `0` means clean and `1` means findings. Findings fail the step by default. Set `fail_on_findings: "false"` to continue and inspect `steps.review.outputs.status`. Invalid inputs still fail.
