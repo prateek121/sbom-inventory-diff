@@ -1,6 +1,8 @@
 # SBOM Inventory Diff
 
-[Install](#install) · [GitHub Actions](#github-actions) · [Local MCP](#local-mcp-server) · [Release files](https://github.com/prateek121/sbom-inventory-diff/releases/tag/v1.1.0)
+[![GitHub Marketplace v1.1.0](https://img.shields.io/badge/GitHub%20Marketplace-v1.1.0-0969da?logo=github&logoColor=white)](https://github.com/marketplace/actions/sbom-inventory-diff)
+
+[Install](#install) · [Copy a step](#github-actions) · [Full workflow](#full-workflow) · [Marketplace](https://github.com/marketplace/actions/sbom-inventory-diff) · [Local MCP](#local-mcp-server) · [Release files](https://github.com/prateek121/sbom-inventory-diff/releases/tag/v1.1.0)
 
 Review added, removed and upgraded packages between two CycloneDX or SPDX JSON snapshots. Compare saved GitHub dependency graph exports or Syft inventories offline.
 
@@ -56,7 +58,23 @@ The server rereads the configured files locally on each call. It provides no she
 
 ## GitHub Actions
 
-Save this as `.github/workflows/sbom-inventory-diff.yml`. Replace the example paths with files from your checkout. This advisory workflow writes the decision to the job summary and keeps component names on the runner.
+### Add one step
+
+Paste this under `steps:` on an Ubuntu runner after generating or checking out both SBOMs. Point `before` at the baseline and `after` at the new inventory.
+
+```yaml
+- uses: prateek121/sbom-inventory-diff@b31eafe0f09f83822285ee5219e44bb065104c19 # v1.1.0
+  id: sbom
+  with:
+    before: sbom/before.json
+    after: sbom/after.json
+```
+
+By default, changes fail the step. Add `fail_on_findings: "false"` under `with:` for an advisory comparison. Invalid input still fails.
+
+### Full workflow
+
+Save as `.github/workflows/sbom-inventory-diff.yml` on your default branch. Choose **Actions → Compare two SBOM inventories → Run workflow**. This demo checks out the pinned sample files from this project, so it runs without any SBOMs in your repository.
 
 ```yaml
 name: Compare two SBOM inventories
@@ -69,19 +87,21 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          repository: prateek121/sbom-inventory-diff
+          ref: b31eafe0f09f83822285ee5219e44bb065104c19 # v1.1.0
           persist-credentials: false
       - uses: prateek121/sbom-inventory-diff@b31eafe0f09f83822285ee5219e44bb065104c19 # v1.1.0
-        id: review
+        id: sbom
         with:
           before: "examples/before.json"
           after: "examples/after.json"
           fail_on_findings: "false"
       - name: Summarize the inventory comparison
         env:
-          REPORT: ${{ steps.review.outputs.report }}
-          STATUS: ${{ steps.review.outputs.status }}
+          REPORT: ${{ steps.sbom.outputs.report }}
+          STATUS: ${{ steps.sbom.outputs.status }}
         run: |
-          python3 -m json.tool "$REPORT" > /dev/null
+          python3 -I -m json.tool "$REPORT" > /dev/null
           case "$STATUS" in
             0) echo 'Package inventories match.' ;;
             1) echo 'Package inventory changed. Review required.' ;;
@@ -89,7 +109,9 @@ jobs:
           esac >> "$GITHUB_STEP_SUMMARY"
 ```
 
-The action runs locally on the runner. Read `steps.review.outputs.report` in a later step in the same job for the JSON file path. Status `0` means clean and `1` means findings. Findings fail the step by default. Set `fail_on_findings: "false"` to continue and inspect `steps.review.outputs.status`. Invalid inputs still fail.
+The sample adds one library, so the job succeeds with **Package inventory changed** in the summary. In a later step, read `steps.sbom.outputs.status` (`0` for a match, `1` for changes) or `steps.sbom.outputs.report` (the JSON file path on this runner).
+
+For your own SBOMs, remove the sample checkout's `repository` and `ref` lines and point `before` and `after` at your own files.
 
 ## GitHub dependency graph exports
 
