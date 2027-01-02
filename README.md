@@ -1,6 +1,7 @@
 # SBOM Inventory Diff
 
 [![GitHub Marketplace v1.1.0](https://img.shields.io/badge/GitHub%20Marketplace-v1.1.0-0969da?logo=github&logoColor=white)](https://github.com/marketplace/actions/sbom-inventory-diff)
+[![M8ven Score](https://m8ven.ai/badge/mcp/prateek121-sbom-inventory-diff-37gcx3?v=8ca8cd174ce13c92924786b78b3354de)](https://m8ven.ai/mcp/prateek121-sbom-inventory-diff-37gcx3?s=readme)
 
 [Install](#install) · [Copy a step](#github-actions) · [Full workflow](#full-workflow) · [Marketplace](https://github.com/marketplace/actions/sbom-inventory-diff) · [Local MCP](#local-mcp-server) · [Release files](https://github.com/prateek121/sbom-inventory-diff/releases/tag/v1.1.0)
 
